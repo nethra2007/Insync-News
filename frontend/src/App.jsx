@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from './services/api';
 import Navbar from './components/Navbar';
 import CategoryFilter from './components/CategoryFilter';
 import NewsFeed from './components/NewsFeed';
@@ -26,7 +26,7 @@ function NewsApp() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await axios.get('/api/news/categories');
+        const response = await api.get('/api/news/categories');
         if (response.data && response.data.categories) {
           setCategories(response.data.categories);
         }
@@ -67,7 +67,7 @@ function NewsApp() {
           params.category = activeCategory;
         }
 
-        const response = await axios.get('/api/news', { params });
+        const response = await api.get('/api/news', { params });
         const newArticles = response.data.articles || [];
         
         const validNewArticles = newArticles.filter(a => a.title !== '[Removed]');

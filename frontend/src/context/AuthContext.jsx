@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 
 const AuthContext = createContext();
 
@@ -13,7 +13,7 @@ export const AuthProvider = ({ children }) => {
 
   const checkHealth = async () => {
     try {
-      const res = await axios.get('/api/health');
+      const res = await api.get('/api/health');
       setDbStatus(res.data.db);
     } catch (err) {
       setDbStatus('disconnected');
@@ -31,12 +31,11 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem('token');
       if (token) {
         try {
-          axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-          const response = await axios.get('/api/auth/me');
+          // Token is automatically handled by api interceptor
+          const response = await api.get('/api/auth/me');
           setUser(response.data);
         } catch (err) {
           localStorage.removeItem('token');
-          delete axios.defaults.headers.common['Authorization'];
         }
       }
       setLoading(false);
@@ -47,10 +46,9 @@ export const AuthProvider = ({ children }) => {
   const signup = async (email, password) => {
     setError(null);
     try {
-      const response = await axios.post('/api/auth/signup', { email, password });
+      const response = await api.post('/api/auth/signup', { email, password });
       const { token, user } = response.data;
       localStorage.setItem('token', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       return true;
     } catch (err) {
@@ -62,10 +60,9 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     setError(null);
     try {
-      const response = await axios.post('/api/auth/login', { email, password });
+      const response = await api.post('/api/auth/login', { email, password });
       const { token, user } = response.data;
       localStorage.setItem('token', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       setUser(user);
       return true;
     } catch (err) {
@@ -76,7 +73,6 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
-    delete axios.defaults.headers.common['Authorization'];
     setUser(null);
   };
 
@@ -86,7 +82,7 @@ export const AuthProvider = ({ children }) => {
 
   const updatePreferences = async (preferences) => {
     try {
-      const response = await axios.put('/api/auth/preferences', { preferences });
+      const response = await api.put('/api/auth/preferences', { preferences });
       setUser(response.data);
       return true;
     } catch (err) {
