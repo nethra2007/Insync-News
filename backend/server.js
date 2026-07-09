@@ -1,5 +1,5 @@
 const express = require('express');
-const mongoose = require('mongoose');
+const { MongoClient } = require('mongodb');
 const cors = require('cors');
 require('dotenv').config();
 
@@ -23,21 +23,38 @@ app.use((req, res, next) => {
 app.use('/api/news', newsRoutes);
 app.use('/api/auth', authRoutes);
 
+// Database Connection
+const client = new MongoClient(process.env.MONGODB_URI, {
+  serverSelectionTimeoutMS: 30000, // Timeout after 5s instead of 30s/10s
+});
+
 // Health Check
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  try {
+    if (app.locals.db) {
+      await client.db('admin').command({ ping: 1 });
+      return res.json({
+        status: 'online',
+        db: 'connected',
+        time: new Date().toISOString()
+      });
+    }
+  } catch (error) {
+    // Drop down to returning disconnected
+  }
+
   res.json({
     status: 'online',
-    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    db: 'disconnected',
     time: new Date().toISOString()
   });
 });
 
-// Database Connection
-mongoose.connect(process.env.MONGODB_URI, {
-  serverSelectionTimeoutMS: 5000, // Timeout after 5s instead of 30s/10s
-})
+client.connect()
   .then(() => {
     console.log('Connected to MongoDB');
+    // Save db to app locals for routes to access
+    app.locals.db = client.db(); 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
@@ -49,8 +66,3 @@ mongoose.connect(process.env.MONGODB_URI, {
       console.log(`Server running on port ${PORT} (without MongoDB)`);
     });
   });
-
-// Handle connection errors after initial connection
-mongoose.connection.on('error', err => {
-  console.error('Mongoose connection error:', err.message);
-});

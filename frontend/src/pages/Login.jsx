@@ -18,9 +18,10 @@ const Login = ({ onSwitch }) => {
   return (
     <div className="auth-container fade-in">
       <div className="auth-card">
-        <div className="logo auth-logo">
-          <Compass size={40} color="#3b82f6" />
-          <div>In<span>Sync</span> News</div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
+          <div style={{ backgroundColor: '#1E3A5F', padding: '12px', borderRadius: '16px', display: 'flex' }}>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+          </div>
         </div>
         
         <h2>Welcome Back</h2>
@@ -68,13 +69,14 @@ const Login = ({ onSwitch }) => {
         </div>
 
         {dbStatus === 'disconnected' && (
-          <div className="demo-mode-bypass fade-in">
+          <div className="demo-mode-bypass fade-in" style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid #E2E8F0' }}>
+            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1rem' }}>Want to explore without an account?</p>
             <button 
               className="demo-btn" 
               onClick={loginGuest}
-              style={{ marginTop: '1rem', width: '100%', opacity: 0.8, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '0.75rem', borderRadius: '8px', cursor: 'pointer' }}
+              style={{ width: '100%', backgroundColor: '#F8FAFC', color: '#1E3A5F', border: '1px solid #E2E8F0', padding: '0.85rem', borderRadius: '12px', cursor: 'pointer', fontWeight: '600', transition: 'all 0.2s' }}
             >
-              Skip to Demo Mode (Browse Only)
+              Continue as Guest
             </button>
           </div>
         )}

@@ -12,7 +12,7 @@ function NewsApp() {
   const [isLoginView, setIsLoginView] = useState(true);
 
   const [categories, setCategories] = useState([]);
-  const [activeCategory, setActiveCategory] = useState('');
+  const [activeCategory, setActiveCategory] = useState(''); // Initially empty, will set to first category
   const [keyword, setKeyword] = useState('');
   
   const [articles, setArticles] = useState([]);
@@ -28,7 +28,11 @@ function NewsApp() {
       try {
         const response = await api.get('/api/news/categories');
         if (response.data && response.data.categories) {
-          setCategories(response.data.categories);
+          const filteredCategories = response.data.categories.filter(c => c !== 'all');
+          setCategories(filteredCategories);
+          if (filteredCategories.length > 0) {
+            setActiveCategory(filteredCategories[0]);
+          }
         }
       } catch (err) {
         console.error('Failed to fetch categories:', err);
@@ -37,19 +41,9 @@ function NewsApp() {
     fetchCategories();
   }, []);
 
-  // Update category based on user preference when user logs in
-  useEffect(() => {
-    if (user && user.preferences && user.preferences.length > 0) {
-      setActiveCategory(user.preferences[0]);
-    } else if (categories.length > 0) {
-      setActiveCategory(categories[0]);
-    }
-  }, [user, categories]);
-
   // Fetch news when category, keyword, or page changes
   useEffect(() => {
-    if (!user) return;
-    if (!activeCategory && !keyword) return;
+    if (!user || !activeCategory) return;
 
     const fetchNews = async () => {
       if (page === 1) {
@@ -63,19 +57,23 @@ function NewsApp() {
         const params = { page };
         if (keyword) {
           params.keyword = keyword;
-        } else if (activeCategory) {
+        } else {
           params.category = activeCategory;
         }
 
         const response = await api.get('/api/news', { params });
         const newArticles = response.data.articles || [];
         
-        const validNewArticles = newArticles.filter(a => a.title !== '[Removed]');
+        const validNewArticles = newArticles.filter(a => a.title && a.title !== '[Removed]');
 
         if (page === 1) {
           setArticles(validNewArticles);
         } else {
-          setArticles(prev => [...prev, ...validNewArticles]);
+          setArticles(prev => {
+            const existingUrls = new Set(prev.map(a => a.url));
+            const filtered = validNewArticles.filter(a => !existingUrls.has(a.url));
+            return [...prev, ...filtered];
+          });
         }
 
         setHasMore(newArticles.length >= 10);
@@ -95,27 +93,26 @@ function NewsApp() {
     setActiveCategory(category);
     setKeyword('');
     setPage(1);
+    setArticles([]);
   };
 
   const handleSearch = (searchKeyword) => {
     setKeyword(searchKeyword);
-    if (searchKeyword) {
-      setActiveCategory('');
-    } else if (user?.preferences?.length > 0) {
-      setActiveCategory(user.preferences[0]);
-    }
     setPage(1);
+    setArticles([]);
   };
 
   const handleLoadMore = () => {
-    setPage(prev => prev + 1);
+    if (!loadingMore && hasMore) {
+      setPage(prev => prev + 1);
+    }
   };
 
   if (authLoading) {
     return (
-      <div className="loading-container" style={{ height: '100vh' }}>
+      <div className="loading-container" style={{ height: '100vh', backgroundColor: 'var(--bg-color)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <div className="loading-spinner"></div>
-        <p>Syncing your experience...</p>
+        <p style={{ marginTop: '2rem', color: 'var(--text-muted)', fontWeight: '700', fontSize: '1.1rem' }}>Initializing Newsroom...</p>
       </div>
     );
   }
@@ -130,35 +127,69 @@ function NewsApp() {
 
   return (
     <div className="app">
-      <Navbar onSearch={handleSearch} />
-      
-      {!keyword && categories.length > 0 && (
-        <CategoryFilter 
-          categories={categories} 
-          activeCategory={activeCategory} 
-          onSelectCategory={handleSelectCategory} 
-        />
-      )}
+      {/* Sidebar Section */}
+      <aside className="sidebar">
+        <div className="sidebar-header">
+          <a href="/" className="sidebar-logo" onClick={(e) => { e.preventDefault(); handleSelectCategory(categories[0]); }}>
+            <div style={{ backgroundColor: 'var(--accent)', padding: '8px', borderRadius: '12px', display: 'flex', boxShadow: '0 8px 16px rgba(37, 99, 235, 0.2)' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+            </div>
+            <div>In<span>Sync</span></div>
+          </a>
+        </div>
+        
+        <div className="sidebar-nav">
+          <div className="nav-section-label">Browse Topics</div>
+          {categories.length > 0 && (
+            <CategoryFilter 
+              categories={categories} 
+              activeCategory={activeCategory} 
+              onSelectCategory={handleSelectCategory} 
+            />
+          )}
+        </div>
 
-      <main className="main-content">
-        <h1 className="section-title fade-in">
-          {keyword ? `Search Results for "${keyword}"` : `${activeCategory} News`}
-        </h1>
+        <div style={{ padding: '2.5rem 2rem', borderTop: '1px solid rgba(255,255,255,0.05)', backgroundColor: 'rgba(0,0,0,0.1)' }}>
+          <div className="nav-section-label">Editor Profile</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+             <div style={{ width: '48px', height: '48px', borderRadius: '14px', backgroundColor: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: '800', color: 'white', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)' }}>
+               {user.email[0].toUpperCase()}
+             </div>
+             <div style={{ overflow: 'hidden' }}>
+               <div style={{ fontSize: '1rem', fontWeight: '800', color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                 {user.email.split('@')[0]}
+               </div>
+               <div style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '600' }}>Senior Editor</div>
+             </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Wrapper */}
+      <div className="main-content-wrapper">
+        <Navbar onSearch={handleSearch} />
         
-        {/* Safety Disclaimer */}
-        <p className="safety-note fade-in">
-          ⚠️ Some external news links may not open due to source security issues.
-        </p>
-        
-        <NewsFeed 
-          articles={articles} 
-          loading={loading} 
-          error={error} 
-          hasMore={hasMore} 
-          onLoadMore={handleLoadMore}
-          isLoadingMore={loadingMore}
-        />
-      </main>
+        <main className="main-content">
+          <header className="section-header fade-in">
+            <h1 className="section-title">
+              {keyword ? `Search: ${keyword}` : activeCategory}
+            </h1>
+            <p className="section-subtitle">
+              {keyword ? `Found relevant stories matching your search criteria` : `Latest headlines and deep-dives in ${activeCategory}`}
+            </p>
+          </header>
+          
+          <NewsFeed 
+            articles={articles} 
+            loading={loading} 
+            error={error} 
+            hasMore={hasMore} 
+            onLoadMore={handleLoadMore}
+            isLoadingMore={loadingMore}
+            activeCategory={activeCategory}
+          />
+        </main>
+      </div>
     </div>
   );
 }
@@ -172,3 +203,4 @@ function App() {
 }
 
 export default App;
+

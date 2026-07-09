@@ -4,7 +4,7 @@ const router = express.Router();
 
 // Mock categories for the personalized news feed
 const CATEGORIES = [
-  'technology', 'sports', 'business', 'health', 'science', 'entertainment', 'general'
+  'all', 'technology', 'sports', 'business', 'health', 'science', 'entertainment', 'general'
 ];
 
 router.get('/categories', (req, res) => {
@@ -21,18 +21,18 @@ router.get('/', async (req, res) => {
       apiKey: apiKey,
       pageSize: 12,
       page: page,
-      country: 'us' // NewsAPI requires either country or category often
+      country: 'us'
     };
 
     if (keyword) {
       url = 'https://newsapi.org/v2/everything';
       params.q = keyword;
       delete params.country;
-    } else if (category) {
+    } else if (category && category !== 'all') {
       params.category = category;
-    } else {
-      params.category = 'technology'; // default
     }
+    // If category is 'all' or not provided, we don't add params.category, 
+    // which results in general top headlines.
 
     const response = await axios.get(url, { params });
     let articles = response.data.articles || [];
